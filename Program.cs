@@ -1,5 +1,5 @@
-using Exam_System.Answers;
-using Exam_System.Questions;
+using Exam_System.Exam;
+using Exam_System.Files;
 
 namespace Exam_System
 {
@@ -7,187 +7,90 @@ namespace Exam_System
     {
         static void Main(string[] args)
         {
-            Console.WriteLine(Directory.GetCurrentDirectory());
+            Console.WriteLine(
+                Directory.GetCurrentDirectory());
+
             QuestionList questions =
                 new QuestionList("Exam.txt");
 
-            while (true)
-            {
-                Console.WriteLine("\n===== Teacher Mode =====");
-                Console.WriteLine("1- True Or False");
-                Console.WriteLine("2- MCQ");
-                Console.WriteLine("3- Multi Choice");
-                Console.WriteLine("0- Start Exam");
 
-                int type = int.Parse(Console.ReadLine());
+            Exam.Exam exam =
+                ExamFactory.CreateExam(
+                    questions);
 
-                if (type == 0)
-                    break;
 
-                Console.Write("Question Body: ");
-                string body = Console.ReadLine();
+            Student s1 =
+                new Student("Saif");
 
-                Console.Write("Marks: ");
-                float marks = float.Parse(Console.ReadLine());
+            Student s2 =
+                new Student("Ahmed");
 
-                switch (type)
-                {
-                    case 1:
-                        {
-                            Console.WriteLine(
-                                "Correct Answer (1=True, 2=False)");
 
-                            int correct =
-                                int.Parse(Console.ReadLine());
+            exam.ExamStarted += s1.Notify;
+            exam.ExamStarted += s2.Notify;
+            exam.Start();
 
-                            questions.Add(
-                                new TrueOrFalse(
-                                    body,
-                                    marks,
-                                    correct));
 
-                            break;
-                        }
+            ExamBuilder.Build(
+                questions);
 
-                    case 2:
-                        {
-                            AnswerList answers =
-                                new AnswerList();
 
-                            Console.WriteLine(
-                                "Enter 4 choices:");
+            ExamFile.CreateTeacherFile(
+                exam);
 
-                            for (int i = 0; i < 4; i++)
-                            {
-                                Console.Write(
-                                    $"Choice {i + 1}: ");
+            ExamFile.CreateStudentFile(
+                exam);
 
-                                answers.Add(
-                                    new Answer(
-                                        i + 1,
-                                        Console.ReadLine()));
-                            }
 
-                            Console.Write(
-                                "Correct Choice Number: ");
-
-                            int correct =
-                                int.Parse(Console.ReadLine());
-
-                            questions.Add(
-                                new MCQ(
-                                    body,
-                                    marks,
-                                    answers,
-                                    answers[correct - 1]));
-
-                            break;
-                        }
-
-                    case 3:
-                        {
-                            AnswerList answers =
-                                new AnswerList();
-
-                            Console.WriteLine(
-                                "Enter 4 choices:");
-
-                            for (int i = 0; i < 4; i++)
-                            {
-                                Console.Write(
-                                    $"Choice {i + 1}: ");
-
-                                answers.Add(
-                                    new Answer(
-                                        i + 1,
-                                        Console.ReadLine()));
-                            }
-
-                            Console.WriteLine(
-                                "Correct choices separated by space:");
-
-                            int[] correctChoices =
-                                Console.ReadLine()
-                                .Split(' ')
-                                .Select(int.Parse)
-                                .ToArray();
-
-                            questions.Add(
-                                new MChoices(
-                                    body,
-                                    marks,
-                                    answers,
-                                    correctChoices));
-
-                            break;
-                        }
-
-                    default:
-                        Console.WriteLine(
-                            "Invalid Choice");
-                        break;
-                }
-            }
+            exam.Start();
 
             Console.Clear();
+            Console.WriteLine();
+            Console.WriteLine("Choose Mode:");
+            Console.WriteLine("1- Student Mode");
+            Console.WriteLine("2- Correct From File");
 
-            Console.WriteLine(
-                "===== Student Mode =====");
+            int mode =
+                int.Parse(Console.ReadLine());
 
-            float score = 0;
-            float totalMarks = 0;
 
-            foreach (Question q in questions)
+            if (mode == 1)
             {
-                totalMarks += q.Marks;
+                float score =
+                    exam.StartExam();
 
                 Console.WriteLine();
-                Console.WriteLine(q);
-
-                if (q is TrueOrFalse tf)
-                {
-                    Console.Write(
-                        "Your Answer: ");
-
-                    int answer =
-                        int.Parse(Console.ReadLine());
-
-                    if (tf.Equals(answer))
-                        score += tf.Marks;
-                }
-
-                else if (q is MCQ mcq)
-                {
-                    Console.Write(
-                        "Your Answer: ");
-
-                    int answer =
-                        int.Parse(Console.ReadLine());
-
-                    if (mcq.Equals(answer))
-                        score += mcq.Marks;
-                }
-
-                else if (q is MChoices multi)
-                {
-                    Console.WriteLine(
-                        "Enter answers separated by space:");
-
-                    int[] answers =
-                        Console.ReadLine()
-                        .Split(' ')
-                        .Select(int.Parse)
-                        .ToArray();
-
-                    if (multi.Equals(answers))
-                        score += multi.Marks;
-                }
+               
             }
 
+            else if (mode == 2)
+            {
+                Console.Write(
+                    "Enter Student Answers File Path: ");
+
+                string filePath =
+                    Console.ReadLine();
+
+                float score =
+                    exam.CorrectFromFile(
+                        filePath);
+
+                Console.WriteLine();
+
+            }
+
+            else
+            {
+                Console.WriteLine(
+                    "Invalid Mode");
+            }
+
+
+            exam.Finish();
+
             Console.WriteLine();
-            Console.WriteLine("===== Result =====");
             Console.WriteLine(
-                $"Score = {score}/{totalMarks}");
+                $"Exam Status: {exam.Mode}");
         }
     }
 }
